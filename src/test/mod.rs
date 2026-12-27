@@ -118,6 +118,9 @@ impl Test {
             KeyCode::Char('h') | KeyCode::Char('w')
                 if key.modifiers.contains(KeyModifiers::CONTROL) =>
             {
+                if !self.backspace_enabled {
+                    return;
+                }
                 if self.words[self.current_word].progress.is_empty() {
                     self.last_word();
                 }
@@ -174,5 +177,19 @@ impl Test {
         });
         self.current_word = 0;
         self.complete = false;
+    }
+}
+
+#[test]
+fn word_deletion_respects_backspace_setting() {
+    for key in ['h', 'w'] {
+        for enabled in [false, true] {
+            let mut test = Test::new(vec!["word".into()], true, false, enabled);
+            test.handle_key(KeyEvent::new(KeyCode::Char('w'), KeyModifiers::NONE));
+            test.handle_key(KeyEvent::new(KeyCode::Char(key), KeyModifiers::CONTROL));
+
+            assert_eq!(test.words[0].progress, if enabled { "" } else { "w" });
+            assert_eq!(test.words[0].events.len(), if enabled { 2 } else { 1 });
+        }
     }
 }
